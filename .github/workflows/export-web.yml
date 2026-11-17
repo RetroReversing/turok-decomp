@@ -1,0 +1,40 @@
+# Made by decompdecomp's Export: the browser build to GitHub Pages, made again on every published release (never on pull requests or
+# pushes) from this repository's saved C, with the decompdecomp it was exported with. Exporting again from
+# decompdecomp rewrites this file.
+name: "Export TUROK_DINOSAUR_HUNTE for the web (GitHub Pages)"
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Export the browser build to GitHub Pages with decompdecomp
+        shell: bash
+        run: >
+          uv run --no-project --python 3.12 --with "decompnet @ git+https://github.com/RetroReversing/decompdecomp.git@48ae9bb9311388ed655f087ed32703e392fe33ab"
+          python -m decompnet.port.wasm export ".local/app-project" --kind web --out "$RUNNER_TEMP/export"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/export
+  deploy:
+    # The repository's Settings > Pages > Source must be "GitHub Actions" (once).
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
